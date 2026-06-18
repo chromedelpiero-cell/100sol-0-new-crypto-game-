@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>100SOL-0</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root {
+  --bg:       #0a0a0b;
+  --sidebar:  #0f0f11;
+  --chat:     #0c0c0d;
+  --surface:  #141416;
+  --surface2: #1c1c1f;
+  --hover:    rgba(255,255,255,0.04);
+  --active:   rgba(255,255,255,0.07);
+  --sel:      #26262a;
+  --border:   rgba(255,255,255,0.07);
+  --border2:  rgba(255,255,255,0.12);
+  --text:     #e6e6e8;
+  --muted:    #6e6e76;
+  --dim:      #8a8a92;
+  --white:    #fafafa;
+  --green:    #14f195;
+  --red:      #fb5d5d;
+  --sol:      #9945ff;
+  --sol2:     #14f195;
+  --glow:     rgba(153,69,255,0.0);
+  --mono:     'JetBrains Mono', ui-monospace, monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Inter',sans-serif;font-size:14px;
+  height:100vh;overflow:hidden;
+  display:flex;flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+  letter-spacing:-0.01em;
+}
+/* subtle grain texture overlay */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  opacity:0.025;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── SERVER HEADER ── */
+.srv-bar{
+  height:52px;background:var(--sidebar);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 18px;gap:11px;
+  flex-shrink:0;z-index:20;
+}
+.srv-logo{
+  width:30px;height:30px;border-radius:8px;
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:700;color:var(--sol2);flex-shrink:0;
+}
+.srv-info{flex:1;}
+.srv-name{font-weight:700;font-size:0.95rem;color:var(--white);letter-spacing:-0.3px;line-height:1.2;}
+.srv-sub{font-size:0.7rem;color:var(--muted);}
+.phase-row{display:flex;align-items:center;gap:0;font-family:var(--mono);font-size:0.65rem;}
+.ph{color:var(--muted);padding:3px 10px;display:flex;align-items:center;gap:5px;}
+.ph.active{color:var(--sol2);}
+.ph.done{color:var(--sol);}
+.ph-dot{width:6px;height:6px;border-radius:50%;background:var(--sel);flex-shrink:0;}
+.ph.active .ph-dot{background:var(--sol2);}
+.ph.done   .ph-dot{background:var(--sol);}
+.ph-line{width:20px;height:1px;background:var(--sel);}
+
+/* ── LAYOUT ── */
+.layout{display:flex;flex:1;overflow:hidden;min-height:0;}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:340px;min-width:340px;
+  background:var(--sidebar);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow-y:auto;overflow-x:hidden;flex-shrink:0;
+}
+.sidebar::-webkit-scrollbar{width:3px;}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:2px;}
+
+/* Active voice channel row (like "$Cabal" in screenshot) */
+.vc-active-header{
+  display:flex;align-items:center;gap:10px;
+  padding:14px 12px 4px 12px;
+  margin:8px 4px 0;
+}
+.vc-active-icon{font-size:1.2rem;color:var(--sol2);flex-shrink:0;}
+.vc-active-name{font-size:1.1rem;font-weight:700;color:var(--white);flex:1;}
+.vc-active-time{font-size:0.85rem;color:var(--muted);font-family:var(--mono);}
+.vc-set-status{font-size:0.8rem;color:var(--muted);padding:0 12px 12px 42px;cursor:pointer;}
+.vc-set-status:hover{color:var(--dim);}
+
+/* Cat header */
+.cat-head{
+  display:flex;align-items:center;gap:4px;
+  padding:16px 8px 4px 8px;
+  font-size:0.68rem;font-weight:700;letter-spacing:0.8px;
+  text-transform:uppercase;color:var(--muted);
+  user-select:none;
+}
+
+/* Each role voice channel row */
+.role-vc{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 12px;margin:3px 8px;
+  border-radius:8px;height:64px;
+  transition:background 0.1s;
+  cursor:default;
+}
+.role-vc:hover{background:var(--hover);}
+.role-vc.filled{background:var(--active);}
+.role-vc.can-drop{
+  background:rgba(20,241,149,0.06);
+  border:1px solid rgba(20,241,149,0.18);
+}
+
+.role-pfp-sm{
+  width:44px;height:44px;border-radius:50%;
+  object-fit:cover;background:var(--sel);
+  border:1px solid var(--border2);flex-shrink:0;
+}
+.role-icon-placeholder{
+  width:44px;height:44px;border-radius:10px;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  display:flex;align-items:center;
+  justify-content:center;flex-shrink:0;
+  color:var(--dim);
+}
+.role-vc.can-drop .role-icon-placeholder{color:var(--sol2);border-color:rgba(20,241,149,0.3);}
+.role-info{flex:1;min-width:0;}
+.role-name-text{
+  font-size:1.05rem;font-weight:700;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  line-height:1.3;
+}
+.role-vc.filled .role-name-text{color:var(--white);}
+.role-vc:not(.filled) .role-name-text{color:var(--muted);}
+.role-vc.can-drop .role-name-text{color:var(--sol2);}
+.role-sub{font-size:0.82rem;color:var(--muted);line-height:1.3;}
+.role-vc.can-drop .role-sub{color:rgba(20,241,149,0.7);}
+
+.assign-label{
+  font-size:0.7rem;font-weight:700;letter-spacing:1px;
+  color:var(--sol2);text-transform:uppercase;
+  opacity:0;transition:opacity 0.15s;
+}
+.role-vc.can-drop:hover .assign-label{opacity:1;}
+
+/* ── CONTENT AREA ── */
+.content{
+  flex:1;background:var(--chat);
+  display:flex;flex-direction:column;
+  overflow:hidden;min-width:0;
+}
+
+/* Channel header bar */
+.ch-header{
+  height:48px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 16px;gap:8px;
+  flex-shrink:0;background:var(--chat);
+}
+.ch-icon{color:var(--muted);font-size:1.1rem;}
+.ch-name{font-weight:700;font-size:0.95rem;color:var(--white);}
+.ch-div{width:1px;height:20px;background:var(--sel);margin:0 4px;}
+.ch-desc{font-size:0.82rem;color:var(--muted);}
+
+/* Scrollable body — 2 column layout */
+.content-body{
+  flex:1;overflow:hidden;
+  padding:20px;
+  display:flex;flex-direction:row;
+  align-items:stretch;gap:20px;
+}
+
+/* Left draft column */
+.draft-col{
+  width:400px;min-width:360px;flex-shrink:0;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-start;
+  overflow-y:auto;
+  padding-top:10px;
+}
+.draft-col::-webkit-scrollbar{width:4px;}
+.draft-col::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:2px;}
+
+/* Right chart column */
+.chart-col{
+  flex:1;min-width:0;
+  display:flex;flex-direction:column;
+  background:#111214;
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+}
+.chart-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.chart-token{display:flex;align-items:center;gap:8px;}
+.chart-token-icon{
+  width:26px;height:26px;border-radius:7px;
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.8rem;font-weight:700;color:var(--sol2);
+}
+.chart-token-name{font-weight:700;font-size:0.95rem;color:var(--white);}
+.chart-token-sub{font-size:0.7rem;color:var(--muted);}
+
+/* Axiom-style stats strip */
+.chart-stats{
+  display:flex;align-items:center;gap:18px;
+  flex:1;justify-content:center;
+  overflow-x:auto;padding:0 10px;
+}
+.cstat{display:flex;flex-direction:column;gap:1px;min-width:0;flex-shrink:0;}
+.cstat-lbl{font-size:0.62rem;color:var(--muted);white-space:nowrap;}
+.cstat-val{
+  font-family:var(--mono);font-size:0.78rem;font-weight:700;
+  color:var(--white);white-space:nowrap;
+}
+@media(max-width:1300px){ .chart-stats{gap:12px;} .cstat-lbl{font-size:0.55rem;} .cstat-val{font-size:0.68rem;} }
+@media(max-width:1100px){ .chart-stats{display:none;} }
+.chart-mc{display:flex;align-items:baseline;gap:6px;}
+.chart-mc-label{font-size:0.65rem;color:var(--muted);font-family:var(--mono);}
+.chart-mc-value{
+  font-family:var(--mono);font-size:1.3rem;font-weight:700;
+  color:var(--sol2);
+}
+.chart-wrap{flex:1;position:relative;min-height:0;}
+#chart-canvas{position:absolute;inset:0;width:100%;height:100%;}
+.chart-footer{
+  padding:8px 16px;border-top:1px solid var(--border);
+  font-family:var(--mono);font-size:0.65rem;color:var(--muted);
+  flex-shrink:0;
+}
+
+@media(max-width:1100px){
+  .content-body{flex-direction:column;overflow-y:auto;}
+  .draft-col{width:100%;min-width:0;overflow:visible;}
+  .chart-col{min-height:300px;}
+}
+
+/* ── IDLE ── */
+.idle{
+  display:flex;flex-direction:column;
+  align-items:center;gap:14px;
+  padding:20px 10px 0;text-align:center;
+}
+.idle.hidden{display:none;}
+.idle-emoji{font-size:3rem;line-height:1;color:var(--sol2);}
+.idle-title{font-size:1.4rem;font-weight:700;color:var(--white);}
+.idle-sub{font-size:0.85rem;color:var(--muted);max-width:260px;line-height:1.6;}
+
+/* ── KOL CARD ── */
+.kol-card{
+  display:none;flex-direction:column;
+  align-items:center;gap:14px;
+  width:100%;max-width:440px;
+  animation:fadeUp 0.2s ease;
+}
+.kol-card.visible{display:flex;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── X PROFILE CARD ── */
+.kol-hero{
+  background:#000;
+  border:1px solid #2f3336;
+  border-radius:16px;
+  padding:0;
+  display:flex;flex-direction:column;align-items:stretch;gap:0;
+  width:100%;position:relative;overflow:hidden;
+}
+
+/* Banner */
+.x-banner{
+  height:120px;width:100%;
+  background:linear-gradient(115deg,#1a0b2e 0%,#9945ff 45%,#14f195 110%);
+  position:relative;
+}
+.x-banner::after{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 80% 30%, rgba(255,255,255,0.12) 0%, transparent 30%),
+    radial-gradient(circle at 20% 80%, rgba(0,0,0,0.25) 0%, transparent 50%);
+}
+
+/* Avatar overlapping banner — X style */
+.x-avatar-row{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding:0 16px;margin-top:-44px;position:relative;z-index:2;
+}
+.kol-pfp-wrap{position:relative;width:88px;height:88px;}
+.kol-pfp{
+  width:88px;height:88px;border-radius:50%;
+  object-fit:cover;display:block;
+  border:4px solid #000;
+  background:var(--sel);
+}
+.kol-tier-badge{
+  position:absolute;bottom:0;right:0;
+  font-family:var(--mono);
+  font-size:0.6rem;font-weight:700;
+  padding:2px 6px;border-radius:4px;
+  background:var(--sol);color:#fff;line-height:1;
+  border:2px solid #000;
+}
+.kol-tier-badge.S{background:#f59e0b;color:#000;}
+.kol-tier-badge.A{background:var(--sol);}
+.kol-tier-badge.B{background:#3b82f6;}
+.kol-tier-badge.C{background:#6b7280;}
+.kol-tier-badge.D{background:#ef4444;}
+
+/* Follow button */
+.x-follow-btn{
+  background:#eff3f4;color:#0f1419;
+  border:none;border-radius:999px;
+  font-family:'Inter',sans-serif;
+  font-size:0.85rem;font-weight:700;
+  padding:7px 18px;margin-bottom:8px;
+  cursor:default;
+}
+
+/* Name block */
+.x-name-block{padding:8px 16px 0;}
+.kol-name{
+  font-size:1.3rem;font-weight:800;color:#e7e9ea;
+  line-height:1.2;text-align:left;
+  display:flex;align-items:center;gap:5px;
+}
+.x-verified{
+  width:18px;height:18px;flex-shrink:0;
+  display:inline-block;
+}
+.kol-handle{
+  font-family:'Inter',sans-serif;font-size:0.9rem;
+  color:#71767b;margin-top:0;text-align:left;
+}
+
+/* Bio + meta */
+.x-bio{
+  padding:8px 16px 0;font-size:0.88rem;color:#e7e9ea;line-height:1.4;
+}
+.x-meta{
+  padding:8px 16px 0;display:flex;gap:14px;flex-wrap:wrap;
+  font-size:0.8rem;color:#71767b;
+}
+.x-meta span{display:flex;align-items:center;gap:4px;}
+.x-counts{
+  padding:10px 16px 4px;display:flex;gap:18px;
+  font-size:0.85rem;color:#71767b;
+}
+.x-counts b{color:#e7e9ea;font-weight:700;}
+
+/* Stats section — like a pinned analytics card */
+.x-stats-divider{
+  margin:12px 16px 0;border-top:1px solid #2f3336;
+  padding-top:10px;
+  font-size:0.7rem;font-weight:700;letter-spacing:1px;
+  text-transform:uppercase;color:#71767b;
+}
+.stat-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:8px 22px;width:100%;
+  padding:10px 16px 18px;
+}
+.stat-row{display:flex;align-items:center;gap:7px;}
+.stat-lbl{
+  font-family:var(--mono);font-size:0.6rem;
+  color:var(--muted);text-transform:uppercase;
+  width:52px;flex-shrink:0;letter-spacing:0.5px;
+}
+.stat-track{flex:1;height:5px;background:rgba(255,255,255,0.07);border-radius:3px;overflow:hidden;}
+.stat-fill{
+  height:100%;border-radius:3px;
+  background:var(--sol2);
+  transition:width 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+/* Grade colors */
+.stat-fill.g-aplus{background:#14f195;}
+.stat-fill.g-a    {background:#3ddca0;}
+.stat-fill.g-b    {background:#7aa2f7;}
+.stat-fill.g-c    {background:#9a7cff;}
+.stat-fill.g-d    {background:#f0a92e;}
+.stat-fill.g-f    {background:#fb5d5d;}
+
+.stat-grade{
+  font-family:var(--mono);font-size:0.6rem;
+  font-weight:700;width:20px;text-align:center;flex-shrink:0;
+}
+.grade-aplus{color:#14f195;}
+.grade-a    {color:#3bffa0;}
+.grade-b    {color:#9945ff;}
+.grade-c    {color:#3b82f6;}
+.grade-d    {color:#faa61a;}
+.grade-f    {color:#f23f43;}
+
+/* Assign hint */
+.assign-hint{
+  font-family:var(--mono);font-size:0.72rem;
+  color:var(--sol2);letter-spacing:1px;text-align:center;
+  animation:hpulse 1.5s ease-in-out infinite;
+}
+@keyframes hpulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* ── SPIN BUTTON ── */
+.spin-btn{
+  background:var(--sol2);
+  border:none;border-radius:10px;color:#062a1c;
+  font-family:var(--mono);
+  font-size:0.92rem;font-weight:700;letter-spacing:1px;
+  padding:14px 0;cursor:pointer;width:100%;max-width:280px;
+  transition:transform 0.12s,box-shadow 0.12s,opacity 0.2s;
+  text-transform:uppercase;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.spin-btn:hover:not(:disabled){transform:translateY(-2px);}
+.spin-btn:active:not(:disabled){transform:translateY(0);}
+.spin-btn:disabled{opacity:0.3;cursor:not-allowed;}
+
+/* Respin counter */
+.respin-info{
+  font-family:var(--mono);font-size:0.68rem;
+  color:var(--muted);text-align:center;line-height:1.8;
+}
+.respin-pips{display:flex;gap:5px;justify-content:center;margin-top:3px;}
+.pip{
+  width:10px;height:10px;border-radius:50%;
+  background:var(--sol);
+  
+  transition:all 0.3s;
+}
+.pip.used{background:var(--sel);box-shadow:none;}
+
+.pool-info{font-family:var(--mono);font-size:0.62rem;color:var(--muted);text-align:center;}
+
+/* ── SIM SCREEN ── */
+.sim-screen{
+  display:none;flex-direction:column;
+  align-items:center;gap:20px;
+  padding:32px 20px;width:100%;max-width:500px;
+}
+.sim-screen.active{display:flex;}
+.sim-title{font-family:var(--mono);font-size:0.85rem;letter-spacing:2px;color:var(--sol2);text-transform:uppercase;}
+.sim-terminal{
+  background:#111214;border:1px solid var(--border);border-radius:12px;
+  padding:20px 22px;width:100%;min-height:220px;
+  font-family:var(--mono);font-size:0.78rem;line-height:2;
+}
+.sim-line{color:var(--muted);}
+.sim-line.done{color:#a8b3cf;}
+.sim-cursor{display:inline-block;width:8px;height:14px;background:var(--sol2);vertical-align:middle;animation:blink 0.75s steps(1) infinite;}
+@keyframes blink{50%{opacity:0}}
+
+/* ── RESULT SCREEN ── */
+.result-screen{
+  display:none;flex-direction:column;
+  align-items:center;gap:18px;
+  padding:28px 20px 48px;width:100%;
+}
+.result-screen.active{display:flex;}
+
+.result-sol{
+  font-family:var(--mono);
+  font-size:clamp(3.5rem,12vw,6rem);font-weight:700;line-height:1;
+  background:linear-gradient(135deg,var(--sol) 0%,var(--sol2) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes popIn{from{opacity:0;transform:scale(0.6)}to{opacity:1;transform:scale(1)}}
+
+.result-verdict{
+  font-family:var(--mono);
+  font-size:1rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  text-align:center;
+}
+.v-ngmi{color:#f23f43;}
+.v-close{color:#faa61a;}
+.v-win{color:var(--sol2);text-shadow:0 0 20px rgba(20,241,149,0.5);}
+
+/* Taunt overlay */
+.taunt-overlay{
+  position:fixed;inset:0;pointer-events:none;z-index:200;
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:0;
+}
+.taunt-msg{
+  font-family:var(--mono);font-size:1.1rem;font-weight:700;
+  color:#f23f43;text-align:center;padding:8px 20px;
+  text-shadow:0 0 20px rgba(242,63,67,0.8);
+  animation:tauntIn 0.4s ease forwards;
+  opacity:0;
+}
+@keyframes tauntIn{from{opacity:0;transform:translateY(20px) scale(0.8)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+.result-team-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;padding:18px;width:100%;max-width:420px;
+}
+.rtc-title{font-size:0.65rem;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;}
+.res-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+.res-row:last-child{border-bottom:none;}
+.res-icon{width:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--dim);}
+.res-role{font-size:0.65rem;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:var(--muted);width:62px;flex-shrink:0;}
+.res-pfp{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1.5px solid var(--sol);background:var(--sel);flex-shrink:0;}
+.res-name{flex:1;font-size:0.88rem;font-weight:600;color:var(--white);}
+.res-grade{font-family:var(--mono);font-size:0.7rem;font-weight:700;flex-shrink:0;}
+
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+.btn-share{
+  background:transparent;border:1px solid var(--sol2);border-radius:6px;
+  color:var(--sol2);font-family:var(--mono);font-size:0.75rem;letter-spacing:1px;
+  padding:11px 24px;cursor:pointer;transition:background 0.2s;
+}
+.btn-share:hover{background:rgba(20,241,149,0.1);}
+.btn-again{
+  background:var(--sol2);
+  border:none;border-radius:8px;color:#062a1c;
+  font-family:var(--mono);font-size:0.75rem;font-weight:700;letter-spacing:1px;
+  padding:11px 28px;cursor:pointer;transition:all 0.2s;text-transform:uppercase;
+}
+.btn-again:hover{transform:translateY(-1px);}
+
+/* Confetti */
+.confetti-layer{position:fixed;inset:0;pointer-events:none;z-index:999;}
+
+/* Site footer */
+.site-footer{
+  flex-shrink:0;
+  text-align:center;
+  padding:8px 0;
+  background:var(--sidebar);
+  border-top:1px solid rgba(0,0,0,0.3);
+  font-family:var(--mono);
+  font-size:0.68rem;color:var(--muted);
+}
+.site-footer a{color:var(--sol2);text-decoration:none;}
+.site-footer a:hover{text-decoration:underline;}
+.cp{position:absolute;top:0;animation:fall linear forwards;}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(105vh) rotate(720deg);opacity:0}}
+
+/* Clock in sidebar */
+#sidebar-clock{font-family:var(--mono);font-size:0.75rem;color:var(--muted);}
+</style>
+</head>
+<body>
+
+<!-- SERVER BAR -->
+<div class="srv-bar">
+  <div class="srv-logo">◎</div>
+  <div class="srv-info">
+    <div class="srv-name">100SOL-0</div>
+    <div class="srv-sub">The Trough</div>
+  </div>
+  <div class="phase-row">
+    <div class="ph active" id="ph-draft"><div class="ph-dot"></div>DRAFT</div>
+    <div class="ph-line"></div>
+    <div class="ph" id="ph-sim"><div class="ph-dot"></div>SIMULATE</div>
+    <div class="ph-line"></div>
+    <div class="ph" id="ph-result"><div class="ph-dot"></div>REVEAL</div>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- ── SIDEBAR ── -->
+  <div class="sidebar" id="sidebar">
+
+    <!-- Active voice channel header — like "$Cabal 4:34:27" in screenshot -->
+    <div class="vc-active-header">
+      <span class="vc-active-icon">🔊</span>
+      <span class="vc-active-name">$Cabal</span>
+      <span class="vc-active-time" id="sidebar-clock"></span>
+    </div>
+    <div class="vc-set-status">Set a channel status ✏️</div>
+
+    <!-- Role voice channels -->
+    <div id="vc-list"></div>
+
+  </div>
+
+  <!-- ── CONTENT ── -->
+  <div class="content">
+
+    <div class="ch-header">
+      <span class="ch-icon">⚡</span>
+      <span class="ch-name">Build the Cabal</span>
+      <div class="ch-div"></div>
+      <span class="ch-desc" id="ch-desc">Spin to reveal your next CT player</span>
+    </div>
+
+    <div class="content-body" id="content-body">
+
+      <!-- LEFT: Draft column -->
+      <div class="draft-col" id="draft-col">
+
+        <!-- IDLE -->
+        <div class="idle" id="idle-state">
+          <div class="idle-emoji"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 3v6h-6"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <div class="idle-title">Build Your CT Team</div>
+          <div class="idle-sub">Spin to reveal a random KOL. Assign them to a role. Fill all 6 to launch your token.</div>
+          <button class="spin-btn" id="spin-btn-idle" onclick="spinKOL()">⚡ SPIN</button>
+          <div class="pool-info" id="pool-info-idle"></div>
+        </div>
+
+        <!-- KOL CARD — X profile style -->
+        <div class="kol-card" id="kol-card">
+          <div class="kol-hero">
+            <div class="x-banner"></div>
+            <div class="x-avatar-row">
+              <div class="kol-pfp-wrap">
+                <img class="kol-pfp" id="kol-pfp" src="" alt="" crossorigin="anonymous" onerror="this.src=FALLBACK_PFP">
+                <div class="kol-tier-badge" id="kol-tier">?</div>
+              </div>
+              <button class="x-follow-btn">Follow</button>
+            </div>
+            <div class="x-name-block">
+              <div class="kol-name"><span id="kol-name">—</span><svg class="x-verified" viewBox="0 0 22 22" fill="#1d9bf0"><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"/></svg></div>
+              <div class="kol-handle" id="kol-handle">@handle</div>
+            </div>
+            <div class="x-bio" id="kol-bio">CT KOL · plays for the highest bidder</div>
+            <div class="x-counts">
+              <span><b id="kol-following">0</b> Following</span>
+              <span><b id="kol-followers">0</b> Followers</span>
+            </div>
+            <div class="x-stats-divider">KOL Stats</div>
+            <div class="stat-grid" id="stat-grid"></div>
+          </div>
+
+          <div class="assign-hint" id="assign-hint">← PICK A ROLE IN THE SIDEBAR ←</div>
+
+          <button class="spin-btn" id="spin-btn-card" onclick="spinKOL()" disabled>⚡ SPIN AGAIN</button>
+          <div class="respin-info" id="respin-info"></div>
+          <div class="respin-pips" id="respin-pips"></div>
+          <div class="pool-info" id="pool-info-card"></div>
+        </div>
+
+        <!-- SIM -->
+        <div class="sim-screen" id="sim-screen">
+          <div class="sim-title">⚡ Launching token...</div>
+          <div class="sim-terminal" id="sim-log"></div>
+        </div>
+
+        <!-- RESULT -->
+        <div class="result-screen" id="result-screen">
+          <div class="result-sol" id="result-sol">0 SOL</div>
+          <div class="result-verdict" id="result-verdict"></div>
+          <div class="result-team-card" id="result-team-card"></div>
+          <div class="btn-row">
+            <button class="btn-share" onclick="shareResult()">🐦 Share on CT</button>
+            <button class="btn-again" onclick="resetGame()">↺ Play Again</button>
+          </div>
+        </div>
+
+      </div><!-- draft-col -->
+
+      <!-- RIGHT: Trading chart -->
+      <div class="chart-col" id="chart-col">
+        <div class="chart-header">
+          <div class="chart-token">
+            <span class="chart-token-icon">◎</span>
+            <span class="chart-token-name">$SENDOR</span>
+            <span class="chart-token-sub">Sendor / USD on Pump AMM · 1s</span>
+          </div>
+          <div class="chart-stats">
+            <div class="cstat"><span class="cstat-lbl">Price</span><span class="cstat-val" id="cs-price">$0.0₄0</span></div>
+            <div class="cstat"><span class="cstat-lbl">Liquidity</span><span class="cstat-val" id="cs-liq">$0</span></div>
+            <div class="cstat"><span class="cstat-lbl">Supply</span><span class="cstat-val">1B ◎</span></div>
+            <div class="cstat"><span class="cstat-lbl">Fees Paid</span><span class="cstat-val" id="cs-fees">0.000</span></div>
+            <div class="cstat"><span class="cstat-lbl">B.Curve</span><span class="cstat-val" id="cs-curve">0.00%</span></div>
+            <div class="cstat"><span class="cstat-lbl">ATH</span><span class="cstat-val" id="cs-ath">$0</span></div>
+          </div>
+          <div class="chart-mc">
+            <span class="chart-mc-label">MC</span>
+            <span class="chart-mc-value" id="chart-mc-value">$0</span>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chart-canvas"></canvas>
+        </div>
+        <div class="chart-footer">
+          <span id="chart-status">waiting for first KOL...</span>
+        </div>
+      </div><!-- chart-col -->
+
+    </div>
+  </div>
+</div>
+
+<!-- SITE FOOTER -->
+<div class="site-footer">
+  created by <a href="https://x.com/reachwifdevs" target="_blank" rel="noopener">@reachwifdevs</a>
+</div>
+
+<div class="taunt-overlay" id="taunt-overlay"></div>
+<div class="confetti-layer" id="confetti-layer"></div>
+
+<script>
+// ── KOL DB ──
+const KOL_DB = [
+  {id:1,  name:"Ansem",           handle:"blknoiz06",      pfp:"https://unavatar.io/x/blknoiz06",      tier:"S", Reach:95,  Hype:98,  Alpha:90,  Dev:10,  Scanner:20,  Streamer:70,  FUD:30},
+  {id:2,  name:"Creator Finance", handle:"CreatorFinanceX",pfp:"https://unavatar.io/x/CreatorFinanceX",tier:"S", Reach:90,  Hype:55,  Alpha:85,  Dev:5,   Scanner:100, Streamer:10,  FUD:20},
+  {id:3,  name:"theo",            handle:"theonomix",      pfp:"https://unavatar.io/x/theonomix",      tier:"S", Reach:90,  Hype:75,  Alpha:95,  Dev:20,  Scanner:30,  Streamer:60,  FUD:25},
+  {id:4,  name:"weremeow",        handle:"weremeow",       pfp:"https://unavatar.io/x/weremeow",       tier:"S", Reach:85,  Hype:70,  Alpha:80,  Dev:100, Scanner:20,  Streamer:40,  FUD:10},
+  {id:5,  name:"zeropnl",         handle:"im0pnl",         pfp:"https://unavatar.io/x/im0pnl",         tier:"A", Reach:75,  Hype:80,  Alpha:70,  Dev:5,   Scanner:20,  Streamer:90,  FUD:40},
+  {id:6,  name:"dvces",           handle:"vibed333",       pfp:"https://unavatar.io/x/vibed333",       tier:"S", Reach:100, Hype:90,  Alpha:70,  Dev:30,  Scanner:100, Streamer:100, FUD:80},
+  {id:7,  name:"West",            handle:"ratwizardx",     pfp:"https://unavatar.io/x/ratwizardx",     tier:"B", Reach:80,  Hype:70,  Alpha:70,  Dev:70,  Scanner:70,  Streamer:70,  FUD:70},
+  {id:8,  name:"Trey",            handle:"treysocial",     pfp:"https://unavatar.io/x/treysocial",     tier:"A", Reach:100, Hype:70,  Alpha:75,  Dev:50,  Scanner:90,  Streamer:90,  FUD:0},
+  {id:9,  name:"Krypto King",     handle:"thekryptoking_", pfp:"https://unavatar.io/x/thekryptoking_", tier:"C", Reach:50,  Hype:60,  Alpha:60,  Dev:20,  Scanner:50,  Streamer:50,  FUD:50},
+  {id:10, name:"Cented",          handle:"Agent_Cented",   pfp:"https://unavatar.io/x/Agent_Cented",   tier:"S", Reach:100, Hype:80,  Alpha:100, Dev:29,  Scanner:100, Streamer:100, FUD:100},
+  {id:11, name:"trunoest",        handle:"trunoest",       pfp:"https://unavatar.io/x/trunoest",       tier:"C", Reach:60,  Hype:60,  Alpha:60,  Dev:60,  Scanner:60,  Streamer:50,  FUD:60},
+  {id:12, name:"Doji",            handle:"Humanevolvd",    pfp:"https://unavatar.io/x/Humanevolvd",    tier:"S", Reach:70,  Hype:100, Alpha:100, Dev:100, Scanner:50,  Streamer:40,  FUD:40},
+  {id:14, name:"jack duval",      handle:"jackduval",      pfp:"https://unavatar.io/x/jackduval",      tier:"A", Reach:90,  Hype:70,  Alpha:80,  Dev:50,  Scanner:80,  Streamer:40,  FUD:40},
+  {id:15, name:"parasiiix",       handle:"parsiiix",       pfp:"https://unavatar.io/x/parsiiix",       tier:"B", Reach:70,  Hype:70,  Alpha:100, Dev:29,  Scanner:80,  Streamer:29,  FUD:70},
+  {id:16, name:"ducky",           handle:"zXDuckyXz",      pfp:"https://unavatar.io/x/zXDuckyXz",      tier:"C", Reach:50,  Hype:50,  Alpha:80,  Dev:60,  Scanner:80,  Streamer:80,  FUD:20},
+  {id:17, name:"red",             handle:"redwithbag",     pfp:"https://unavatar.io/x/redwithbag",     tier:"B", Reach:80,  Hype:80,  Alpha:80,  Dev:10,  Scanner:80,  Streamer:80,  FUD:70},
+  {id:18, name:"Jijo",            handle:"jijo_exe",       pfp:"https://unavatar.io/x/jijo_exe",       tier:"S", Reach:80,  Hype:80,  Alpha:70,  Dev:100, Scanner:80,  Streamer:80,  FUD:0},
+  {id:19, name:"jrus",            handle:"savemejrus",     pfp:"https://unavatar.io/x/savemejrus",     tier:"B", Reach:80,  Hype:70,  Alpha:70,  Dev:100, Scanner:20,  Streamer:0,   FUD:0},
+  {id:20, name:"limfork",         handle:"Limfork",        pfp:"https://unavatar.io/x/Limfork",        tier:"C", Reach:70,  Hype:60,  Alpha:70,  Dev:10,  Scanner:70,  Streamer:50,  FUD:50},
+  {id:21, name:"tavern",          handle:"TurtleTavernTV", pfp:"https://unavatar.io/x/TurtleTavernTV", tier:"B", Reach:30,  Hype:60,  Alpha:90,  Dev:10,  Scanner:80,  Streamer:70,  FUD:70},
+  {id:22, name:"dani",            handle:"DaniWorldwide",  pfp:"https://unavatar.io/x/DaniWorldwide",  tier:"B", Reach:30,  Hype:60,  Alpha:70,  Dev:10,  Scanner:80,  Streamer:20,  FUD:50},
+  {id:23, name:"leens",           handle:"leensx100",      pfp:"https://unavatar.io/x/leensx100",      tier:"A", Reach:20,  Hype:60,  Alpha:70,  Dev:10,  Scanner:80,  Streamer:0,   FUD:50},
+  {id:24, name:"decu",            handle:"notdecu",        pfp:"https://unavatar.io/x/notdecu",        tier:"B", Reach:80,  Hype:80,  Alpha:70,  Dev:10,  Scanner:90,  Streamer:100, FUD:50},
+  {id:25, name:"toly",            handle:"toly",           pfp:"https://unavatar.io/x/toly",           tier:"S", Reach:100, Hype:100, Alpha:100, Dev:100, Scanner:90,  Streamer:0,   FUD:100},
+  {id:26, name:"advyth",          handle:"Advyth",         pfp:"https://unavatar.io/x/Advyth",         tier:"D", Reach:100, Hype:80,  Alpha:60,  Dev:10,  Scanner:70,  Streamer:50,  FUD:100},
+  {id:27, name:"beanz",           handle:"BeanzzSOL",      pfp:"https://unavatar.io/x/BeanzzSOL",      tier:"A", Reach:20,  Hype:70,  Alpha:60,  Dev:10,  Scanner:90,  Streamer:0,   FUD:50},
+  {id:28, name:"dali",            handle:"SolanaDali",     pfp:"https://unavatar.io/x/SolanaDali",     tier:"S", Reach:80,  Hype:70,  Alpha:60,  Dev:100, Scanner:80,  Streamer:90,  FUD:50},
+  {id:29, name:"cupsey",          handle:"Cupseyy",        pfp:"https://unavatar.io/x/Cupseyy",        tier:"S", Reach:70,  Hype:70,  Alpha:90,  Dev:10,  Scanner:100, Streamer:50,  FUD:80},
+  {id:30, name:"kreo",            handle:"kreo444",        pfp:"https://unavatar.io/x/kreo444",        tier:"S", Reach:60,  Hype:60,  Alpha:90,  Dev:100, Scanner:40,  Streamer:0,   FUD:50},
+  {id:31, name:"orangie",         handle:"orangie",        pfp:"https://unavatar.io/x/orangie",        tier:"B", Reach:100, Hype:100, Alpha:90,  Dev:100, Scanner:20,  Streamer:20,  FUD:50},
+  {id:32, name:"gake",            handle:"Ga__ke",         pfp:"https://unavatar.io/x/Ga__ke",         tier:"S", Reach:80,  Hype:90,  Alpha:90,  Dev:10,  Scanner:100, Streamer:0,   FUD:50},
+];
+
+const ROLES = [
+  {id:'Dev',      label:'Dev',      icon:'⚙️',  primary:'Dev',      weights:{Dev:0.8,      Reach:0.2}},
+  {id:'Shill',    label:'Shill',    icon:'📢',  primary:'Hype',     weights:{Hype:0.8,     Reach:0.2}},
+  {id:'Alpha',    label:'Alpha',    icon:'🔭',  primary:'Alpha',    weights:{Alpha:0.8,    Reach:0.2}},
+  {id:'Streamer', label:'Streamer', icon:'🎙️', primary:'Streamer', weights:{Streamer:0.8, Hype:0.2}},
+  {id:'FUD',      label:'FUD',      icon:'🌪️', primary:'FUD',      weights:{FUD:0.8,      Reach:0.2}},
+  {id:'Scanner',  label:'Scanner',  icon:'📡',  primary:'Scanner',  weights:{Scanner:0.8,  Alpha:0.2}},
+];
+
+// Clean line-icons (Lucide-style) for each role — replaces emoji.
+const ROLE_SVG = {
+  Dev:      '<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>',
+  Shill:    '<path d="M3 11l18-5v12L3 14v-3zM11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  Alpha:    '<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/>',
+  Streamer: '<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+  FUD:      '<path d="M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2"/>',
+  Scanner:  '<path d="M5 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M9 21H7a2 2 0 0 1-2-2v-2M4 12h16"/>',
+};
+function roleIcon(id, size=18) {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ROLE_SVG[id]||''}</svg>`;
+}
+
+const MAX_RESPINS = 2;
+
+window.FALLBACK_PFP = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Ccircle cx='48' cy='48' r='48' fill='%23404249'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='%2380848e'%3E%3F%3C/text%3E%3C/svg%3E";
+
+// ── STATE ──
+let pool        = [...KOL_DB];
+let assignments = {};
+let currentKOL  = null;
+let spinLocked  = false;
+let respinsLeft = MAX_RESPINS;
+let totalSpins  = 0; // spins used this round (first spin is free)
+
+// ── GRADE SYSTEM ──
+function getGrade(val) {
+  if (val >= 95) return {label:'A+', cls:'aplus'};
+  if (val >= 80) return {label:'A',  cls:'a'};
+  if (val >= 65) return {label:'B',  cls:'b'};
+  if (val >= 45) return {label:'C',  cls:'c'};
+  if (val >= 25) return {label:'D',  cls:'d'};
+  return              {label:'F',  cls:'f'};
+}
+
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  const el = document.getElementById('sidebar-clock');
+  if (el) el.textContent = `${h}:${m}:${s}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── INIT ──
+function init() {
+  pool        = [...KOL_DB];
+  assignments = {};
+  currentKOL  = null;
+  spinLocked  = false;
+  respinsLeft = MAX_RESPINS;
+  totalSpins  = 0;
+
+  showOnly('idle-state');
+  document.getElementById('spin-btn-idle').disabled  = false;
+  document.getElementById('spin-btn-card').disabled  = true;
+  document.getElementById('ch-desc').textContent     = 'Spin to reveal your next CT player';
+  document.getElementById('confetti-layer').innerHTML = '';
+  document.getElementById('taunt-overlay').innerHTML  = '';
+
+  setPhase('draft');
+  renderVC();
+  updatePoolInfo();
+  preloadImages();
+
+  // Reset chart for new run
+  if (chart && chart.canvas) {
+    chart.candles = [];
+    chart.price = 0;
+    tokenStats.fees = 0; tokenStats.ath = 0;
+    updateChartStats(0);
+    const st = document.getElementById('chart-status');
+    if (st) st.textContent = 'waiting for first KOL...';
+    const mc = document.getElementById('chart-mc-value');
+    if (mc) { mc.textContent = '$0'; mc.style.color = 'var(--sol2)'; }
+    drawChart();
+  }
+}
+
+function showOnly(id) {
+  ['idle-state','kol-card','sim-screen','result-screen'].forEach(i => {
+    const el = document.getElementById(i);
+    if (!el) return;
+    if (i === 'idle-state') { el.classList.toggle('hidden', i !== id); return; }
+    if (i === 'kol-card')   { el.classList.toggle('visible', i === id); return; }
+    el.classList.toggle('active', i === id);
+  });
+}
+
+// ── PRELOAD ──
+function preloadImages() {
+  KOL_DB.forEach(k => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = k.pfp;
+  });
+}
+setTimeout(preloadImages, 400);
+
+// ── RENDER SIDEBAR ──
+function renderVC() {
+  const list = document.getElementById('vc-list');
+  list.innerHTML = ROLES.map(r => {
+    const kol      = assignments[r.id];
+    const canDrop  = !!(currentKOL && !kol);
+    const isFilled = !!kol;
+    const isStreamer = r.id === 'Streamer';
+    const isFUD      = r.id === 'FUD';
+
+    return `
+    <div class="role-vc ${isFilled?'filled':''} ${canDrop?'can-drop':''}"
+         id="vc-${r.id}"
+         ${canDrop?`onclick="assignKOL('${r.id}')" style="cursor:pointer;"`:''}>
+      ${isFilled
+        ? `<img class="role-pfp-sm" src="${kol.pfp}" alt="${kol.name}" onerror="this.src=FALLBACK_PFP">`
+        : `<div class="role-icon-placeholder">${roleIcon(r.id, 22)}</div>`
+      }
+      <div class="role-info">
+        <div class="role-name-text">${isFilled ? kol.name : r.label}</div>
+        <div class="role-sub">${isFilled ? '@'+kol.handle : (canDrop ? '+ Assign here' : '+ Assign here')}</div>
+      </div>
+      ${canDrop ? `<span class="assign-label">ASSIGN</span>` : ''}
+      ${isFilled && isStreamer ? `<span style="background:#f23f43;color:#fff;font-size:0.55rem;font-weight:700;padding:2px 5px;border-radius:3px;letter-spacing:0.5px;">LIVE</span>` : ''}
+      ${isFilled && isFUD ? `<span style="font-size:0.8rem;">🔇</span>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ── RESPIN UI ──
+function updateRespinUI() {
+  const isFirstSpin = totalSpins === 0;
+  const info  = document.getElementById('respin-info');
+  const pips  = document.getElementById('respin-pips');
+  const btn   = document.getElementById('spin-btn-card');
+
+  if (isFirstSpin) {
+    info.textContent = '';
+    pips.innerHTML   = '';
+    btn.disabled     = true;
+    return;
+  }
+
+  if (respinsLeft > 0) {
+    info.textContent = `${respinsLeft} respin${respinsLeft!==1?'s':''} remaining`;
+    btn.disabled     = false;
+  } else {
+    info.textContent = 'No respins left — assign this KOL';
+    btn.disabled     = true;
+  }
+
+  // Pips
+  pips.innerHTML = Array.from({length:MAX_RESPINS}, (_,i) =>
+    `<div class="pip ${i >= respinsLeft ? 'used' : ''}"></div>`
+  ).join('');
+}
+
+// ── SPIN ──
+function spinKOL() {
+  if (spinLocked || pool.length === 0) return;
+
+  // Check respin budget (first spin is free)
+  if (totalSpins > 0 && respinsLeft <= 0) return;
+  if (totalSpins > 0) respinsLeft--;
+
+  totalSpins++;
+  spinLocked = true;
+
+  document.getElementById('spin-btn-idle').disabled = true;
+  document.getElementById('spin-btn-card').disabled = true;
+  showOnly('kol-card');
+  document.getElementById('assign-hint').style.display = 'none';
+  document.getElementById('ch-desc').textContent = 'Spinning...';
+
+  // Reset
+  document.getElementById('kol-name').textContent    = '???';
+  document.getElementById('kol-handle').textContent  = '@...';
+  document.getElementById('kol-tier').textContent    = '?';
+  document.getElementById('kol-tier').className      = 'kol-tier-badge';
+  document.getElementById('stat-grid').innerHTML     =
+    `<div style="grid-column:span 2;text-align:center;font-family:var(--mono);font-size:0.75rem;color:var(--sol2);letter-spacing:2px;padding:10px 0;">ROLLING...</div>`;
+
+  // Flash faces
+  let f = 0, max = 10 + Math.floor(Math.random() * 8);
+  const iv = setInterval(() => {
+    const p = pool[Math.floor(Math.random() * pool.length)];
+    document.getElementById('kol-name').textContent = p.name;
+    document.getElementById('kol-pfp').src          = p.pfp;
+    SFX.spinTick();
+    if (++f >= max) { clearInterval(iv); revealKOL(); }
+  }, 75);
+}
+
+function revealKOL() {
+  SFX.reveal();
+  currentKOL = pool[Math.floor(Math.random() * pool.length)];
+  const k    = currentKOL;
+
+  document.getElementById('kol-pfp').src           = k.pfp;
+  document.getElementById('kol-name').textContent  = k.name;
+  document.getElementById('kol-handle').textContent= '@' + k.handle;
+  const tb = document.getElementById('kol-tier');
+  tb.textContent = k.tier;
+  tb.className   = 'kol-tier-badge ' + k.tier;
+
+  // X-profile flavor: bio from best stat, followers derived from Reach
+  const bios = {
+    Dev:      'shipping code, ignoring DMs 👨‍💻',
+    Hype:     'your favorite KOL\u2019s favorite KOL 📢',
+    Alpha:    'calls printed before you woke up 🔭',
+    Scanner:  'on-chain forensics. nothing hides 📡',
+    Streamer: 'live every day. chat runs the portfolio 🎙️',
+    FUD:      'professional party pooper. usually right 🌪️',
+    Reach:    'CT main character (unironically) 🌐',
+  };
+  const stats = ['Reach','Hype','Alpha','Dev','Scanner','Streamer','FUD'];
+  const bestStat = stats.reduce((a,b) => (k[b]||0) > (k[a]||0) ? b : a, 'Reach');
+  document.getElementById('kol-bio').textContent = bios[bestStat] || 'CT KOL';
+
+  // Followers scale with Reach, following is comically low for big accounts
+  const followers = Math.round((k.Reach/100) * 980 + 12) * 1000 + Math.floor(Math.random()*900);
+  const following = Math.max(12, Math.round(1200 - k.Reach*10) + Math.floor(Math.random()*80));
+  document.getElementById('kol-followers').textContent =
+    followers >= 1000000 ? (followers/1000000).toFixed(1)+'M' : Math.round(followers/1000)+'K';
+  document.getElementById('kol-following').textContent = following;
+
+  // Stat bars with letter grades
+  document.getElementById('stat-grid').innerHTML = stats.map(s => {
+    const g = getGrade(k[s]);
+    return `<div class="stat-row">
+      <div class="stat-lbl">${s}</div>
+      <div class="stat-track"><div class="stat-fill g-${g.cls}" style="width:0%" data-v="${k[s]}"></div></div>
+      <div class="stat-grade grade-${g.cls}">${g.label}</div>
+    </div>`;
+  }).join('');
+
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll('.stat-fill').forEach(b => { b.style.width = b.dataset.v + '%'; });
+  }));
+
+  document.getElementById('assign-hint').style.display = 'block';
+  document.getElementById('ch-desc').textContent = `Assign ${k.name} to a role →`;
+
+  renderVC();
+  updateRespinUI();
+  updatePoolInfo();
+  spinLocked = false;
+}
+
+// ── ASSIGN ──
+function assignKOL(roleId) {
+  if (!currentKOL || assignments[roleId]) return;
+  const role = ROLES.find(r => r.id === roleId);
+  const score = scoreKOL(currentKOL, role);
+  assignments[roleId] = currentKOL;
+  pool = pool.filter(k => k.id !== currentKOL.id);
+  currentKOL = null;
+  // reset respin counter for next KOL
+  respinsLeft = MAX_RESPINS;
+  totalSpins  = 0;
+
+  // Pump the chart based on how good the pick was (FUD gets special treatment)
+  SFX.assign();
+  chartPump(score, roleId, assignments[roleId]);
+
+  showOnly('idle-state');
+  document.getElementById('spin-btn-idle').disabled = false;
+  document.getElementById('ch-desc').textContent    = 'Spin to reveal your next CT player';
+
+  renderVC();
+  updatePoolInfo();
+
+  if (ROLES.filter(r => assignments[r.id]).length === ROLES.length) {
+    document.getElementById('ch-desc').textContent = 'Team complete — simulating...';
+    setTimeout(startSim, 600);
+  }
+}
+
+function updatePoolInfo() {
+  const filled = ROLES.filter(r => assignments[r.id]).length;
+  const rem    = ROLES.length - filled;
+  const txt    = filled < ROLES.length ? `${pool.length} KOLs available · ${rem} role${rem!==1?'s':''} left` : '';
+  document.getElementById('pool-info-idle').textContent = txt;
+  document.getElementById('pool-info-card').textContent = txt;
+}
+
+// ── SCORING ──
+// Primary stat 80% + secondary 20%. If the KOL's primary stat for the role
+// is under 40, it's a mismatch — score takes a 30% penalty.
+function scoreKOL(kol, role) {
+  let s=0,t=0;
+  for(const [stat,w] of Object.entries(role.weights)){s+=(kol[stat]||0)*w;t+=w;}
+  let score = s/t;
+  if ((kol[role.primary]||0) < 40) score *= 0.7;  // mismatch penalty
+  return Math.round(score);
+}
+function calcResult() {
+  let total=0; const details={};
+  for(const r of ROLES){ const s=scoreKOL(assignments[r.id],r); details[r.id]=s; total+=s; }
+  // 540/600 is the 100 SOL line — excellence wins, perfection not required.
+  const sol=Math.min(100,Math.round((total/540)*100));
+  return {sol,details};
+}
+
+// ── SIM ──
+const SIM_LINES = [
+  "Initializing Solana wallet...",
+  "Deploying token contract...",
+  "Dev pushes first commit ✓",
+  "Shiller fires up Twitter...",
+  "First 100 holders in...",
+  "Alpha caller spots the gem...",
+  "Scanner detects whale wallet...",
+  "Streamer goes live — 2.4k watching...",
+  "Volume starts climbing...",
+  "FUD account fires bearish thread...",
+  "Community holds the line...",
+  "CT is paying attention...",
+  "MC: 100k → 500k → 1m...",
+  "Bears try to shake paper hands...",
+  "Diamond hands prevail...",
+  "Calculating final SOL generated...",
+];
+
+function startSim() {
+  showOnly('sim-screen');
+  setPhase('sim');
+  SFX.launch();
+
+  // One final launch candle — green moon or red rug based on team quality
+  const {sol} = calcResult();
+  chartLaunchCandle(sol);
+  const st = document.getElementById('chart-status');
+  if (st) st.textContent = sol >= 50 ? 'TOKEN LAUNCHED — final candle printed 🚀' : 'TOKEN LAUNCHED — that candle hurt 📉';
+
+  const log = document.getElementById('sim-log');
+  log.innerHTML = '<span class="sim-cursor"></span>';
+  let i=0;
+  function next() {
+    if(i>=SIM_LINES.length){setTimeout(showResult,700);return;}
+    const d=document.createElement('div');
+    d.className='sim-line';d.textContent='> '+SIM_LINES[i];
+    const cur=log.querySelector('.sim-cursor');if(cur)cur.remove();
+    log.appendChild(d);
+    log.appendChild(Object.assign(document.createElement('span'),{className:'sim-cursor'}));
+    log.scrollTop=log.scrollHeight;
+    setTimeout(()=>d.classList.add('done'),150);
+    i++;setTimeout(next,255+Math.random()*180);
+  }
+  setTimeout(next,300);
+}
+
+// ── TAUNTS ──
+const TAUNTS = [
+  "nice one jeet 💀",
+  "this is why you look like cented",
+  "you are a bot",
+  "omg you are so poor",
+  "your wallet is a graveyard of rugs",
+  "you fade every call and it shows",
+  "down catastrophically bad",
+  "sell signal: whatever you just did",
+  "your PnL is a horror movie",
+  "the airdrop checker says 'no'",
+  "you'd paper hand a winning lottery ticket",
+  "bro really thought that was a team 💀",
+  "my grandma builds better lineups",
+  "did you even try lmao",
+  "CT is laughing at you rn",
+  "ngmi. respectfully.",
+  "your team is a rug in progress",
+  "ser... that's rough",
+  "even the bears feel bad for you",
+  "you belong in the FUD channel",
+  "this team couldn't launch a meme coin",
+  "exit liquidity has a face and it's yours",
+];
+const CLOSE_LINES = [
+  "so close... you can TASTE it 😤",
+  "touch grass and try again fren",
+  "almost had it. almost.",
+  "99 problems and 10 SOL is all you need",
+  "the market said: not yet",
+  "one good KOL away from glory",
+];
+
+function showTaunts(sol) {
+  const overlay = document.getElementById('taunt-overlay');
+  overlay.innerHTML = '';
+  const lines = sol >= 90 ? CLOSE_LINES : TAUNTS;
+  const count = sol >= 90 ? 2 : 3;
+  const chosen = [...lines].sort(()=>Math.random()-0.5).slice(0,count);
+  chosen.forEach((txt, i) => {
+    setTimeout(()=>SFX.taunt(), i*350);
+    const d = document.createElement('div');
+    d.className = 'taunt-msg';
+    d.textContent = txt;
+    d.style.animationDelay = (i * 0.35) + 's';
+    overlay.appendChild(d);
+  });
+  setTimeout(() => {
+    overlay.querySelectorAll('.taunt-msg').forEach(m => {
+      m.style.transition='opacity 0.8s';m.style.opacity='0';
+    });
+    setTimeout(()=>{overlay.innerHTML='';},1000);
+  }, 3500);
+}
+
+// ── RESULTS ──
+function showResult() {
+  showOnly('result-screen');
+  setPhase('result');
+  const {sol,details} = calcResult();
+
+  // Count up
+  const el=document.getElementById('result-sol');
+  let c=0,step=Math.max(1,Math.ceil(sol/40));
+  const iv=setInterval(()=>{c=Math.min(c+step,sol);el.textContent=c+' SOL';if(c>=sol)clearInterval(iv);},28);
+
+  // Verdict + taunts
+  const ve=document.getElementById('result-verdict');
+  let cls,txt;
+  if(sol<25)       {cls='v-ngmi';  txt='NGMI 💀';}
+  else if(sol<50)  {cls='v-ngmi';  txt='ROOM TO GROW 💀';}
+  else if(sol<75)  {cls='v-close'; txt='CLOSE CALL 😤';}
+  else if(sol<90)  {cls='v-close'; txt='SO CLOSE... 🔥';}
+  else if(sol<100) {cls='v-close'; txt='ALMOST THERE 😭';}
+  else             {cls='v-win';   txt='100SOL-0 ACHIEVED 🎉';}
+  ve.className=`result-verdict ${cls}`;ve.textContent=txt;
+
+  if(sol<100) setTimeout(()=>showTaunts(sol),800);
+  if(sol>=100) setTimeout(()=>SFX.win(), 400);
+  else if(sol<50) setTimeout(()=>SFX.lose(), 400);
+  if(sol>=100) launchConfetti(90);
+  else if(sol>=75) launchConfetti(25);
+
+  // Team card with grades
+  const tc=document.getElementById('result-team-card');
+  tc.innerHTML=`<div class="rtc-title">Your CT Team</div>`+
+    ROLES.map(r=>{
+      const kol=assignments[r.id];
+      const g=getGrade(scoreKOL(kol,r));
+      return `<div class="res-row">
+        <span class="res-icon">${roleIcon(r.id, 16)}</span>
+        <span class="res-role">${r.label}</span>
+        <img class="res-pfp" src="${kol.pfp}" alt="${kol.name}" onerror="this.src=FALLBACK_PFP">
+        <span class="res-name">${kol.name}</span>
+        <span class="res-grade grade-${g.cls}">${g.label}</span>
+      </div>`;
+    }).join('');
+}
+
+// ── SHARE ──
+function shareResult(){
+  const {sol}=calcResult();
+  const verdict=sol>=100?'100SOL-0 ACHIEVED 🎉':sol>=90?'ALMOST THERE 😭':sol>=75?'CLOSE CALL 😤':'NGMI 💀';
+  const team=ROLES.map(r=>`${r.label}: ${assignments[r.id]?.name}`).join(' · ');
+  const text=`My CT team generated ${sol} SOL!\n${verdict}\n\n${team}\n\n#100SOL0 #Solana #CT`;
+  window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
+}
+
+// ── CONFETTI ──
+function launchConfetti(n){
+  const w=document.getElementById('confetti-layer');w.innerHTML='';
+  const cols=['#9945ff','#14f195','#f59e0b','#fff','#3b82f6'];
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div');p.className='cp';
+    p.style.cssText=`left:${Math.random()*100}%;width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;background:${cols[Math.floor(Math.random()*cols.length)]};border-radius:${Math.random()>.5?'50%':'2px'};animation-duration:${1.5+Math.random()*2.5}s;animation-delay:${Math.random()*1.2}s;`;
+    w.appendChild(p);
+  }
+  setTimeout(()=>{w.innerHTML='';},5500);
+}
+
+// ── PHASE ──
+function setPhase(p){
+  const order=['draft','sim','result'];const idx=order.indexOf(p);
+  order.forEach((ph,i)=>{
+    const el=document.getElementById('ph-'+ph);if(!el)return;
+    el.classList.remove('active','done');
+    if(i<idx)el.classList.add('done');else if(i===idx)el.classList.add('active');
+  });
+}
+
+// ════════════════════════════════════
+// ── SOUND ENGINE (Web Audio, no files) ──
+// ════════════════════════════════════
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { return null; }
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, dur, type='sine', vol=0.15, when=0) {
+  const ctx = getAudio(); if (!ctx) return;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, ctx.currentTime + when);
+  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + when + dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(ctx.currentTime + when); o.stop(ctx.currentTime + when + dur);
+}
+const SFX = {
+  spinTick()   { tone(800 + Math.random()*400, 0.04, 'square', 0.05); },
+  reveal()     { tone(523, 0.12, 'sine', 0.18); tone(784, 0.18, 'sine', 0.15, 0.08); },
+  assign()     { tone(440, 0.08, 'triangle', 0.15); tone(660, 0.1, 'triangle', 0.12, 0.06); },
+  greenCandle(big) {
+    tone(523, 0.1, 'sine', 0.18); tone(659, 0.1, 'sine', 0.18, 0.07);
+    tone(784, 0.14, 'sine', 0.18, 0.14);
+    if (big) tone(1047, 0.2, 'sine', 0.2, 0.21);
+  },
+  redCandle(big) {
+    tone(330, 0.12, 'sawtooth', 0.12); tone(247, 0.14, 'sawtooth', 0.12, 0.09);
+    if (big) tone(165, 0.3, 'sawtooth', 0.15, 0.18);
+  },
+  fudHit() {
+    tone(110, 0.35, 'sawtooth', 0.16); tone(98, 0.4, 'sawtooth', 0.12, 0.12);
+  },
+  launch()     { [392,523,659,784].forEach((f,i)=>tone(f, 0.15, 'sine', 0.16, i*0.09)); },
+  win()        { [523,659,784,1047,1319].forEach((f,i)=>tone(f, 0.22, 'sine', 0.2, i*0.11)); },
+  lose()       { tone(294, 0.25, 'sine', 0.16); tone(262, 0.3, 'sine', 0.16, 0.2); tone(220, 0.5, 'sine', 0.16, 0.4); },
+  taunt()      { tone(233, 0.18, 'square', 0.08); tone(208, 0.3, 'square', 0.08, 0.15); },
+};
+
+// ════════════════════════════════════
+// ── TRADING CHART — one candle per pick ──
+// ════════════════════════════════════
+const chart = {
+  canvas: null, ctx: null,
+  candles: [],   // {o,h,l,c,vol,green}
+  price: 0,      // current market cap
+  slots: 10,     // visible candle slots (6 picks + launch + padding)
+};
+
+function chartInit() {
+  chart.canvas = document.getElementById('chart-canvas');
+  if (!chart.canvas) return;
+  chart.ctx = chart.canvas.getContext('2d');
+  chart.candles = [];
+  chart.price = 0;
+
+  resizeChart();
+  window.addEventListener('resize', resizeChart);
+  drawChart();
+}
+
+function resizeChart() {
+  if (!chart.canvas) return;
+  const r = chart.canvas.parentElement.getBoundingClientRect();
+  chart.canvas.width  = r.width  * devicePixelRatio;
+  chart.canvas.height = r.height * devicePixelRatio;
+  chart.ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  drawChart();
+}
+
+function formatMC(v) {
+  if (v >= 1000000) return '$' + (v/1000000).toFixed(2) + 'M';
+  if (v >= 1000)    return '$' + (v/1000).toFixed(1) + 'K';
+  return '$' + Math.round(v);
+}
+
+// ── HEADER STATS — all derived from the live chart ──
+const tokenStats = { fees: 0, ath: 0 };
+
+function formatTinyPrice(p) {
+  // Axiom-style: $0.0₄39 (subscript = number of leading zeros)
+  if (p <= 0) return '$0.0';
+  const s = p.toFixed(12);
+  const m = s.match(/^0\.(0*)(\d{2})/);
+  if (!m) return '$' + p.toFixed(6);
+  const zeros = m[1].length;
+  const subs  = '₀₁₂₃₄₅₆₇₈₉';
+  const sub   = String(zeros).split('').map(d=>subs[+d]).join('');
+  return zeros > 0 ? `$0.0${sub}${m[2]}` : `$0.${m[2]}`;
+}
+
+function updateChartStats(moveAbs) {
+  const SUPPLY = 1e9; // 1B tokens
+  tokenStats.fees += (moveAbs || 0) * 0.000004 + 0.012;   // fees accumulate per trade
+  if (chart.price > tokenStats.ath) tokenStats.ath = chart.price;
+
+  const price = chart.price / SUPPLY;
+  const liq   = chart.price * 0.28;
+  const curve = Math.min(99.9, (chart.price / 69000) * 100); // pump.fun graduates ~$69K
+
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('cs-price', formatTinyPrice(price));
+  set('cs-liq',   formatMC(liq));
+  set('cs-fees',  tokenStats.fees.toFixed(3));
+  set('cs-curve', curve.toFixed(2) + '%');
+  set('cs-ath',   formatMC(tokenStats.ath));
+}
+
+// ONE candle per assignment — size & color directly correlated to pick quality:
+//   85-100 → HUGE green (nailed it)
+//   70-84  → solid green
+//   60-69  → small green (decent)
+//   45-59  → small red (mediocre — chart bleeds)
+//   0-44   → BIG red, scales with how bad (terrible pick = dump)
+function chartPump(score, roleId, kol) {
+  const open = chart.price;
+  let close, green, isFud = false, cloutFud = false;
+
+  if (roleId === 'FUD') {
+    // FUD is special: a GOOD FUD pick prints a RED candle — the better the
+    // FUDer, the harder they shake the chart. Big red = they did their job.
+    isFud = true;
+    const fudMove = 3000 + (score / 100) * 22000;          // -$3K → -$25K from FUD skill
+
+    // Clout factor: a big Streamer or Alpha turning bearish moves markets
+    // even with weak FUD skill — decent red, but smaller than a true FUDer's.
+    const clout      = kol ? Math.max(kol.Streamer || 0, kol.Alpha || 0) : 0;
+    const cloutMove  = (clout / 100) * 12000;              // up to -$12K from pure influence
+
+    const move = Math.max(fudMove, cloutMove);
+    cloutFud = cloutMove > fudMove;                        // clout carried the candle
+    close = Math.max(500, open - move); green = false;
+  } else if (score >= 85) {
+    // Elite pick: massive green candle
+    const move = 28000 + ((score - 85) / 15) * 17000;     // +$28K → +$45K
+    close = open + move; green = true;
+  } else if (score >= 70) {
+    // Good pick: solid green
+    const move = 14000 + ((score - 70) / 15) * 13000;     // +$14K → +$27K
+    close = open + move; green = true;
+  } else if (score >= 60) {
+    // Decent pick: modest green
+    const move = 5000 + ((score - 60) / 10) * 8000;       // +$5K → +$13K
+    close = open + move; green = true;
+  } else if (score >= 45) {
+    // Mediocre pick: small red
+    const move = 3000 + ((59 - score) / 14) * 5000;       // -$3K → -$8K
+    close = Math.max(500, open - move); green = false;
+  } else {
+    // Bad pick: big red dump, worse = bigger
+    const move = 10000 + ((44 - score) / 44) * 15000;     // -$10K → -$25K
+    close = Math.max(500, open - move); green = false;
+  }
+
+  // Sounds correlated to the candle
+  if (isFud)      SFX.fudHit();
+  else if (green) SFX.greenCandle(score >= 85);
+  else            SFX.redCandle(score < 45);
+
+  const range = Math.abs(close - open);
+  const high  = Math.max(open, close) + range * (0.1 + Math.random() * 0.25);
+  const low   = Math.max(0, Math.min(open, close) - range * (0.1 + Math.random() * 0.25));
+  const vol   = 0.3 + (range / 40000) * 0.7;
+
+  chart.candles.push({o:open, h:high, l:low, c:close, vol, green});
+  chart.price = close;
+  updateChartStats(Math.abs(close - open));
+
+  // Animate the candle growing in
+  animateLastCandle();
+
+  const mcEl = document.getElementById('chart-mc-value');
+  if (mcEl) {
+    mcEl.textContent = formatMC(chart.price);
+    mcEl.style.color = green ? '#14f195' : '#f23f43';
+  }
+
+  const st = document.getElementById('chart-status');
+  if (st) {
+    const filled = ROLES.filter(r=>assignments[r.id]).length;
+    const delta = formatMC(Math.abs(close-open));
+    let msg;
+    if      (isFud && cloutFud)    msg = `🌪️ clout alone moves markets — bearish post hits -${delta}`;
+    else if (isFud && score >= 70) msg = `🌪️ FUD MASTER shakes the chart — paper hands flushed -${delta}`;
+    else if (isFud)                msg = `🌪️ weak FUD attempt... small dip -${delta}`;
+    else if (score >= 85) msg = `🟢🟢 PERFECT FIT — MC explodes +${delta}`;
+    else if (score >= 70) msg = `🟢 great pick! MC up +${delta}`;
+    else if (score >= 60) msg = `🟡 decent pick. MC up +${delta}`;
+    else if (score >= 45) msg = `🔴 mid pick... MC bleeds -${delta}`;
+    else                  msg = `🔴🔴 TERRIBLE FIT — MC dumps -${delta}`;
+    st.textContent = filled >= ROLES.length
+      ? `${msg} · all roles locked — launching 🚀`
+      : `${msg} (${filled}/6 roles)`;
+  }
+}
+
+// Final launch candle during sim — one big candle based on total result
+function chartLaunchCandle(sol) {
+  const open = chart.price;
+  let close, green;
+  if (sol >= 75) {
+    close = open + 20000 + sol * 1200;  // moon
+    green = true;
+  } else if (sol >= 50) {
+    close = open + 5000 + sol * 300;    // modest pump
+    green = true;
+  } else {
+    close = Math.max(500, open * 0.55); // launch dumps
+    green = false;
+  }
+  const range = Math.abs(close - open);
+  const high  = Math.max(open, close) + range * 0.3;
+  const low   = Math.max(0, Math.min(open, close) - range * 0.15);
+  chart.candles.push({o:open, h:high, l:low, c:close, vol:1, green});
+  chart.price = close;
+  updateChartStats(Math.abs(close - open));
+  animateLastCandle();
+  const mcEl = document.getElementById('chart-mc-value');
+  if (mcEl) {
+    mcEl.textContent = formatMC(chart.price);
+    mcEl.style.color = green ? '#14f195' : '#f23f43';
+  }
+}
+
+// Grow-in animation for the newest candle
+let animFrame = null;
+function animateLastCandle() {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  const idx = chart.candles.length - 1;
+  const target = {...chart.candles[idx]};
+  const start = performance.now();
+  const dur = 500;
+
+  function step(t) {
+    const p = Math.min(1, (t - start) / dur);
+    const ease = 1 - Math.pow(1 - p, 3);
+    chart.candles[idx] = {
+      o: target.o,
+      c: target.o + (target.c - target.o) * ease,
+      h: target.o + (target.h - target.o) * ease,
+      l: target.o + (target.l - target.o) * ease,
+      vol: target.vol * ease,
+      green: target.green,
+    };
+    drawChart();
+    if (p < 1) animFrame = requestAnimationFrame(step);
+    else { chart.candles[idx] = target; drawChart(); }
+  }
+  animFrame = requestAnimationFrame(step);
+}
+
+function drawChart() {
+  const ctx = chart.ctx;
+  if (!ctx) return;
+  const W = chart.canvas.width  / devicePixelRatio;
+  const H = chart.canvas.height / devicePixelRatio;
+
+  ctx.clearRect(0,0,W,H);
+
+  const padR = 70, padT = 24, padB = 40, padL = 16;
+  const plotW = W - padR - padL, plotH = H - padT - padB;
+
+  // Price range across all candles
+  let maxP = 10000;
+  chart.candles.forEach(c => { if (c.h > maxP) maxP = c.h; });
+  maxP *= 1.2;
+
+  const y = v => padT + plotH - (v / maxP) * plotH;
+
+  // Grid + price axis
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.textAlign = 'left';
+  const gridLines = 6;
+  for (let i = 0; i <= gridLines; i++) {
+    const gy = padT + (plotH / gridLines) * i;
+    ctx.beginPath();
+    ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy);
+    ctx.stroke();
+    const val = maxP * (1 - i/gridLines);
+    ctx.fillText(formatMC(val).replace('$',''), padL + plotW + 8, gy + 3);
+  }
+
+  // Empty state
+  if (chart.candles.length === 0) {
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.font = '13px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('chart starts when you lock in your first KOL', padL + plotW/2, padT + plotH/2);
+    ctx.textAlign = 'left';
+    return;
+  }
+
+  // Fixed slots, candles fill left → right, chunky
+  const cw    = plotW / chart.slots;
+  const bodyW = Math.min(cw * 0.55, 46);
+
+  chart.candles.forEach((c, i) => {
+    const x   = padL + i * cw + cw/2;
+    const col = c.green ? '#14f195' : '#f23f43';
+
+    // Wick
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y(c.h)); ctx.lineTo(x, y(c.l));
+    ctx.stroke();
+
+    // Body
+    ctx.fillStyle = col;
+    const top = y(Math.max(c.o, c.c));
+    const hgt = Math.max(2, Math.abs(y(c.o) - y(c.c)));
+    ctx.fillRect(x - bodyW/2, top, bodyW, hgt);
+
+    // Volume bar
+    if (c.vol > 0.03) {
+      ctx.globalAlpha = 0.3;
+      ctx.fillRect(x - bodyW/2, H - padB + 4, bodyW, Math.min(c.vol*26, padB - 8));
+      ctx.globalAlpha = 1;
+    }
+  });
+
+  // Current price dashed line + tag
+  if (chart.price > 0) {
+    const py = y(chart.price);
+    const lastGreen = chart.candles[chart.candles.length-1].green;
+    const tagCol = lastGreen ? '#14f195' : '#f23f43';
+    ctx.strokeStyle = lastGreen ? 'rgba(20,241,149,0.45)' : 'rgba(242,63,67,0.45)';
+    ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    ctx.moveTo(padL, py); ctx.lineTo(padL + plotW, py);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = tagCol;
+    ctx.fillRect(padL + plotW + 2, py - 9, padR - 8, 18);
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 9px "JetBrains Mono", monospace';
+    ctx.fillText(formatMC(chart.price).replace('$',''), padL + plotW + 7, py + 3);
+  }
+}
+
+function resetGame(){init();}
+init();
+chartInit();
+</script>
+</body>
+</html>
